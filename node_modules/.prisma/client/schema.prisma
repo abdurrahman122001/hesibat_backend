@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  manager
+  operator
+}
+
+enum TaskPriority {
+  high
+  medium
+  low
+}
+
+enum TaskStatus {
+  pending
+  accepted
+  cancelled
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  password       String
+  role           Role     @default(operator)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  createdTasks   Task[]   @relation("CreatedTasks")
+  assignedTasks  Task[]   @relation("AssignedTasks")
+  acceptedTasks  Task[]   @relation("AcceptedTasks")
+  cancelledTasks Task[]   @relation("CancelledTasks")
+}
+
+model Task {
+  id            String       @id @default(cuid())
+  title         String
+  note          String       @default("")
+  priority      TaskPriority @default(medium)
+  status        TaskStatus   @default(pending)
+  createdById   String
+  assignedToId  String
+  acceptedAt    DateTime?
+  acceptedById  String?
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  createdBy     User         @relation("CreatedTasks", fields: [createdById], references: [id], onDelete: Cascade)
+  assignedTo    User         @relation("AssignedTasks", fields: [assignedToId], references: [id], onDelete: Cascade)
+  acceptedBy    User?        @relation("AcceptedTasks", fields: [acceptedById], references: [id], onDelete: SetNull)
+  cancelledBy   User?        @relation("CancelledTasks", fields: [cancelledById], references: [id], onDelete: SetNull)
+}
